@@ -71,6 +71,13 @@ nav .on{color:var(--gold);box-shadow:inset 0 3px var(--gold)}
 .dt summary::after{content:'▾';width:36px;height:36px;border-radius:50%;background:var(--gold);color:#0a0a0a;display:flex;align-items:center;justify-content:center;font-size:24px;transition:transform .2s}
 .dto summary{color:var(--o)}.dto summary::after{background:var(--o)}
 .dt[open] summary::after{transform:rotate(180deg)}
+.sub{display:flex;gap:8px;margin-bottom:12px}.sub button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--b);background:#262626;color:var(--m);font:700 14px system-ui;letter-spacing:.04em}.sub button.on{background:var(--gold);color:#0a0a0a;border-color:var(--gold)}
+.calh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.calh b{font-size:18px;color:var(--gold)}.calh button{width:40px;height:40px;border-radius:50%;border:1px solid var(--gold);background:none;color:var(--gold);font-size:20px;cursor:pointer}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cal .ch{font-size:12px;color:var(--m);text-align:center;padding-bottom:2px}
+.cd{aspect-ratio:1;border-radius:10px;border:0;font:700 15px system-ui;display:flex;align-items:center;justify-content:center;padding:0}
+.cw{background:var(--gold);color:#0a0a0a}.cf{background:var(--gr);color:#04210f}.cx{background:#1c1c1c;color:var(--m)}.ct{outline:2px solid #fff;outline-offset:1px}
+.leg{display:flex;gap:16px;margin-top:12px;font-size:13px;color:var(--m)}.leg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.row>*{min-width:0}input[type=date],input[type=time]{min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;display:block;text-align:left;padding:14px 10px}input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;min-width:0}
 </style></head><body>
 <div class="w">
 <div class="top"><b>Rejestrator zleceń</b><button onclick="settings()" title="Ustawienia">⚙</button></div>
@@ -106,12 +113,16 @@ nav .on{color:var(--gold);box-shadow:inset 0 3px var(--gold)}
 </section>
 
 <section id="hist" class="hide">
+ <div class="sub"><button id="hs1" class="on" onclick="hsub('z')">ZLECENIA</button><button id="hs2" onclick="hsub('m')">MIESIĄC</button></div>
+ <div id="hz">
  <div id="stats"></div>
  <button class="btn n" id="fnz">Niezakończone</button>
  <div id="list"></div>
  <div id="arch"></div>
  <button class="btn g" id="cmb">ZAKOŃCZ MIESIĄC</button>
  <button class="btn g hide" id="cyb">ZAKOŃCZ ROK</button>
+ </div>
+ <div id="hm" class="hide"></div>
 </section>
 </div>
 <nav><button id="n1" class="on" onclick="tab(1)">DODAJ</button><button id="n3" onclick="tab(3)">TIMER</button><button id="n2" onclick="tab(2)">HISTORIA</button></nav>
@@ -197,7 +208,7 @@ function modal(h){$('#modal>div').innerHTML=h;$('#modal').classList.remove('hide
 function cm(){$('#modal').classList.add('hide')}
 $('#modal').onclick=e=>{if(e.target.id=='modal')cm()};
 
-function tab(n){$('#add').classList.toggle('hide',n!=1);$('#hist').classList.toggle('hide',n!=2);$('#tmr').classList.toggle('hide',n!=3);$('#n1').classList.toggle('on',n==1);$('#n2').classList.toggle('on',n==2);$('#n3').classList.toggle('on',n==3);if(n==3)tmrRender();scrollTo(0,0)}
+function tab(n){$('#add').classList.toggle('hide',n!=1);$('#hist').classList.toggle('hide',n!=2);$('#tmr').classList.toggle('hide',n!=3);$('#n1').classList.toggle('on',n==1);$('#n2').classList.toggle('on',n==2);$('#n3').classList.toggle('on',n==3);if(n==3)tmrRender();if(n==2)calRender();scrollTo(0,0)}
 
 /* ---------- DODAWANIE ---------- */
 function newA(){A={id:crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2),svc:'',st:'',z:''}}
@@ -373,7 +384,7 @@ function dayRow(L,On,dh){ // historia dnia: przerwa, koszt paliwa, czysty zysk, 
   const fc=r2(L.reduce((a,x)=>a+(x.f?x.f.fc:0),0)),br=Math.round(L.reduce((a,x)=>a+(x.pause||0),0)/60000),cz=r2(On-fc),
     c=(l,v,st)=>`<div><div class="mut" style="font-size:12px">${l}</div><b style="${st||''}">${v}</b></div>`;
   return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:6px 0 10px">${c('Przerwa',br+' min','color:var(--t)')+c('Koszt paliwa',fc>0?'−'+fmt(fc):fmt(0),'color:#fca5a5')+c('Czysty zysk',fmt(cz),'color:var(--gr);font-size:18px')+c('Stawka / h',dh>0?fmt(r2(cz/dh)):'—','color:var(--gr);font-size:18px')}</div>`}
-function tmrRender(){
+function tmrRender(){calRender();
   const run=!!T,open=TH.filter(tOpen),past=open.reduce((a,x)=>a+dur(x),0),cur=tcur(),ms=past+cur,h=ms/3600000;
   $('#tstart').classList.toggle('hide',run);$('#tstop').classList.toggle('hide',!run);$('#tpause').classList.toggle('hide',!run);
   const pz=run&&!!T.pAt,pb=$('#tpause');pb.textContent=pz?'WZNÓW':'PAUZA';pb.className='btn '+(pz?'ok2':'n');
@@ -486,33 +497,44 @@ async function fkRun(){
   fkBusy=false;if(ok)syncFK();
 }
 
-/* ---------- PYTANIE "CZY BYŁEŚ DZIŚ W PRACY?" ---------- */
-const ASK_HOUR=18; // od tej godziny aplikacja zapyta (przy otwarciu), jeśli dziś nie ma zapisanego czasu pracy
-let WK={};try{WK=JSON.parse(localStorage.getItem('wk')||'{}')}catch(e){}
-const saveWK=()=>{try{localStorage.setItem('wk',JSON.stringify(WK))}catch(e){}};
-function askWork(){
-  if(!$('#modal').classList.contains('hide')||T)return;
-  if(+(WK.snooze||0)>Date.now())return;
-  const d=new Date(),today=dayOf(d.getTime());
-  if(!WK.first){WK.first=dayOf(d.getTime()-864e5);saveWK()} // pytamy od wczoraj wzwyż, nie o starsze dni
-  let day=null;
-  for(let i=3;i>=0&&!day;i--){ // od najstarszego z ostatnich 4 dni
-    const t=new Date(d.getFullYear(),d.getMonth(),d.getDate()-i,12),k=dayOf(t.getTime());
-    if(k<WK.first||WK[k]||(i==0&&d.getHours()<ASK_HOUR)||closed(t.getFullYear(),t.getMonth()+1)||TH.some(x=>dayOf(x.start)==k))continue;
-    day=k;
-  }
-  if(!day)return;
-  const n=S.orders.filter(o=>dayKey(o.d)==day).length,WD=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
-  const when=day==today?'dzisiaj':day==dayOf(d.getTime()-864e5)?'wczoraj':'w dniu '+fd(day)+' ('+WD[new Date(day+'T12:00').getDay()]+')';
-  modal(`<h3>Czy ${when} byłeś w pracy?</h3>
-  <p style="margin:0 0 14px" class="mut">${n?`Dodałeś ${when=='dzisiaj'?'dziś':when=='wczoraj'?'wczoraj':'tego dnia'} ${n} ${pl(n)}, ale nie ma zapisanego czasu pracy.`:'Nie ma zapisanego czasu pracy za ten dzień.'}</p>
-  <div class="row"><button class="btn ok2" id="wky">TAK</button><button class="btn o" id="wkn">NIE</button></div>
-  <button class="btn n" id="wkl">Zapytaj później</button>`);
-  $('#wky').onclick=()=>{cm();tab(3);tmodal(null,day)};
-  $('#wkn').onclick=()=>{WK[day]='nie';saveWK();cm();toast('Zapisano: wolne '+fd(day));setTimeout(askWork,400)};
-  $('#wkl').onclick=()=>{WK.snooze=Date.now()+3600000;saveWK();cm()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();syncFK();if(Date.now()-lastLoad>60000)load()}});
+
+
+/* ---------- HISTORIA → MIESIĄC (kalendarz: wolne = zielone, pracowane = żółte) ---------- */
+let CAL={y:now.getFullYear(),m:now.getMonth()};
+function hsub(v){$('#hz').classList.toggle('hide',v!='z');$('#hm').classList.toggle('hide',v!='m');$('#hs1').classList.toggle('on',v=='z');$('#hs2').classList.toggle('on',v=='m');if(v=='m')calRender();scrollTo(0,0)}
+const fmin=m=>m>=60?Math.floor(m/60)+' h '+p2(m%60)+' min':m+' min';
+function dayInfo(k){
+  const L=TH.filter(x=>dayOf(x.start)==k).sort((a,b)=>a.start-b.start),run=!!T&&dayOf(T.start)==k,n=S.orders.filter(o=>dayKey(o.d)==k).length;
+  return{L,run,n,w:L.length>0||run||n>0};
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){askWork();flush();syncFK();if(Date.now()-lastLoad>60000)load()}});
+function calRender(){
+  const e=$('#hm');if(!e||e.classList.contains('hide')||$('#hist').classList.contains('hide'))return;
+  const y=CAL.y,m=CAL.m,dim=new Date(y,m+1,0).getDate(),off=(new Date(y,m,1).getDay()+6)%7,td=dayOf(Date.now());
+  let cells=['Pn','Wt','Śr','Cz','Pt','So','Nd'].map(d=>`<div class="ch">${d}</div>`).join('')+'<div></div>'.repeat(off),wd=0,fr=0;
+  for(let d=1;d<=dim;d++){
+    const k=y+'-'+p2(m+1)+'-'+p2(d),i=dayInfo(k),fut=k>td;
+    let c='cx';if(!fut){if(i.w){c='cw';wd++}else{c='cf';fr++}}
+    cells+=`<button class="cd ${c}${k==td?' ct':''}" data-cd="${k}">${d}</button>`;
+  }
+  e.innerHTML=`<div class="card"><div class="calh"><button data-cm="-1">‹</button><b>${MN[m]} ${y}</b><button data-cm="1">›</button></div><div class="cal">${cells}</div>
+  <div class="leg"><span><i style="background:var(--gold)"></i>Pracowane (${wd})</span><span><i style="background:var(--gr)"></i>Wolne (${fr})</span></div></div>`;
+}
+function dayModal(k){
+  const i=dayInfo(k),WD=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'],t=WD[new Date(k+'T12:00').getDay()];
+  if(k>dayOf(Date.now()))return;
+  if(!i.w)return modal(`<h3>${fd(k)} · ${t}</h3><div class="note" style="border-color:var(--gr);background:#0f1f14;color:#86efac">Dzień wolny</div><button class="btn n" style="margin-top:12px" onclick="cm()">Zamknij</button>`);
+  const st=[...i.L.map(x=>x.start),...(i.run?[T.start]:[])],from=st.length?hm(Math.min(...st)):'—',to=i.run?'trwa':(i.L.length?hm(Math.max(...i.L.map(x=>x.end))):'—'),
+    br=Math.round((i.L.reduce((a,x)=>a+(x.pause||0),0)+(i.run?(T.paused||0)+(T.pAt?Date.now()-T.pAt:0):0))/60000),
+    ln=(l,v)=>`<div class="line"><span>${l}</span><b class="k">${v}</b></div>`;
+  modal(`<h3>${fd(k)} · ${t}</h3>${i.L.length||i.run?ln('Praca od – do',from+' – '+to)+ln('Suma przerw',fmin(br)):'<div class="warn">Brak zapisanego czasu pracy w tym dniu.</div>'}${ln('Liczba zleceń',i.n)}
+  <button class="btn n" style="margin-top:12px" onclick="cm()">Zamknij</button>`);
+}
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-cd],[data-cm]');if(!c)return;
+  if(c.dataset.cd)dayModal(c.dataset.cd);
+  else{const d=new Date(CAL.y,CAL.m+ +c.dataset.cm,1);CAL={y:d.getFullYear(),m:d.getMonth()};calRender()}
+});
 
 /* ---------- POJAZDY / KOSZT DOJAZDU ---------- */
 // V = {list:[{id,name,fuel,cons,price,ded,upd}], def, fvat} – zapis lokalny (działa offline); cenę paliwa ustawia się ręcznie
@@ -598,7 +620,7 @@ async function loadCennik(){ // cennik z arkusza (jeśli się uda), inaczej wbud
 function setSync(t,retry){const e=$('#sync');if(!t){e.classList.add('hide');return}e.innerHTML='<span>'+esc(t)+'</span>'+(retry?'<button class="sm" id="sret">PONÓW</button>':'');e.classList.remove('hide');if(retry)$('#sret').onclick=()=>{loadTry=0;load();flush()}}
 function load(){
   clearTimeout(load.t);setSync(S.orders.length?'Dane z pamięci · synchronizacja…':'Wczytywanie danych…');loadCennik();
-  api().then(()=>{loadTry=0;lastLoad=Date.now();setSync('');syncFK();flush();if(cfg.pp!=null)api({a:'setCfg',prov:cfg.pp}).then(()=>{delete cfg.pp;try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}}).catch(()=>{});askWork();const miss=S.orders.filter(o=>o.dj==null||(o.dj===0&&dj(o.z)&&dj(o.z).k!='K'));if(miss.length)api({a:'fill',items:miss.map(o=>({id:o.id,dj:dj(o.z)?.p||0}))}).catch(()=>{})})
+  api().then(()=>{loadTry=0;lastLoad=Date.now();setSync('');syncFK();flush();if(cfg.pp!=null)api({a:'setCfg',prov:cfg.pp}).then(()=>{delete cfg.pp;try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}}).catch(()=>{});const miss=S.orders.filter(o=>o.dj==null||(o.dj===0&&dj(o.z)&&dj(o.z).k!='K'));if(miss.length)api({a:'fill',items:miss.map(o=>({id:o.id,dj:dj(o.z)?.p||0}))}).catch(()=>{})})
   .catch(e=>{const w=(cfg.url||API_URL)?[2000,5000,10000,20000][loadTry++]:0;setSync((e.msg||'Błąd połączenia')+(w?' Ponawiam automatycznie…':''),1);if(w)load.t=setTimeout(load,w)})
 }
 addEventListener('online',()=>{flush();syncFK();if(Date.now()-lastLoad>5000)load()}); // wrócił zasięg → od razu wyślij zaległości
