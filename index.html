@@ -524,10 +524,11 @@ function dayModal(k){
   const i=dayInfo(k),WD=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'],t=WD[new Date(k+'T12:00').getDay()];
   if(k>dayOf(Date.now()))return;
   if(!i.w)return modal(`<h3>${fd(k)} · ${t}</h3><div class="note" style="border-color:var(--gr);background:#0f1f14;color:#86efac">Dzień wolny</div><button class="btn n" style="margin-top:12px" onclick="cm()">Zamknij</button>`);
-  const st=[...i.L.map(x=>x.start),...(i.run?[T.start]:[])],from=st.length?hm(Math.min(...st)):'—',to=i.run?'trwa':(i.L.length?hm(Math.max(...i.L.map(x=>x.end))):'—'),
-    br=Math.round((i.L.reduce((a,x)=>a+(x.pause||0),0)+(i.run?(T.paused||0)+(T.pAt?Date.now()-T.pAt:0):0))/60000),
-    ln=(l,v)=>`<div class="line"><span>${l}</span><b class="k">${v}</b></div>`;
-  modal(`<h3>${fd(k)} · ${t}</h3>${i.L.length||i.run?ln('Praca od – do',from+' – '+to)+ln('Suma przerw',fmin(br)):'<div class="warn">Brak zapisanego czasu pracy w tym dniu.</div>'}${ln('Liczba zleceń',i.n)}
+  const br=Math.round((i.L.reduce((a,x)=>a+(x.pause||0),0)+(i.run?(T.paused||0)+(T.pAt?Date.now()-T.pAt:0):0))/60000),
+    ln=(l,v)=>`<div class="line"><span>${l}</span><b class="k">${v}</b></div>`,
+    ses=[...i.L.map(x=>hm(x.start)+' – '+hm(x.end)),...(i.run?[hm(T.start)+' – trwa']:[])],
+    lab=ses.length>1?'Praca (osobne sesje)':'Praca od – do';
+  modal(`<h3>${fd(k)} · ${t}</h3>${ses.length?ses.map((x,j)=>ln(ses.length>1?'Sesja '+(j+1):lab,x)).join('')+ln('Suma przerw',fmin(br)):'<div class="warn">Brak zapisanego czasu pracy w tym dniu.</div>'}${ln('Liczba zleceń',i.n)}
   <button class="btn n" style="margin-top:12px" onclick="cm()">Zamknij</button>`);
 }
 document.addEventListener('click',e=>{
